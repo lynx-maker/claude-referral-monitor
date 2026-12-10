@@ -40,7 +40,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          X_MONITOR_MODE: yahoo_realtime
+          X_MONITOR_MODE: free
+          FREE_SOURCES: yahoo_realtime,pullpush,arctic_shift,hn
           YAHOO_REALTIME_URL: https://search.yahoo.co.jp/realtime/search?p=url%3Aclaude.ai%2Freferral&aq=-1&ei=UTF-8&ifr=tl_sc
           MAX_POST_AGE_DAYS: "1"
           VERIFY_REFERRAL_LINKS: "true"
