@@ -2,8 +2,8 @@ name: Claude Referral Monitor
 
 on:
   schedule:
-    # Runs every 30 minutes (~1,440 runs/month, within GitHub's 2,000 free private-repo minutes/month)
-    - cron: "*/30 * * * *"
+    # Runs every 5 minutes (unlimited free minutes on public repositories)
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 concurrency:
