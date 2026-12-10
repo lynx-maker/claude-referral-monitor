@@ -1,0 +1,16 @@
+services:
+  claude-referral-monitor:
+    build: .
+    container_name: claude-referral-monitor
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

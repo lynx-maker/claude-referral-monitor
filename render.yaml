@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: claude-referral-monitor
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: X_MONITOR_MODE
+        value: yahoo_realtime
+      - key: YAHOO_REALTIME_URL
+        value: https://search.yahoo.co.jp/realtime/search?p=url%3Aclaude.ai%2Freferral&aq=-1&ei=UTF-8&ifr=tl_sc
+      - key: POLL_INTERVAL_SECONDS
+        value: "60"
+      - key: MAX_POST_AGE_DAYS
+        value: "1"
+      - key: SEED_ON_EMPTY_DB
+        value: "true"
+      - key: VERIFY_REFERRAL_LINKS
+        value: "true"
+      - key: ONLY_TRIAL_MENTIONS
+        value: "false"
+      - key: LOG_FILE
+        value: ""
