@@ -1,0 +1,57 @@
+name: Claude Referral Monitor
+
+on:
+  schedule:
+    # Runs every 30 minutes (~1,440 runs/month, within GitHub's 2,000 free private-repo minutes/month)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: claude-referral-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore SQLite deduplication cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: referrals-db-${{ github.run_id }}
+          restore-keys: |
+            referrals-db-
+
+      - name: Run referral check and send Telegram alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          X_MONITOR_MODE: yahoo_realtime
+          YAHOO_REALTIME_URL: https://search.yahoo.co.jp/realtime/search?p=url%3Aclaude.ai%2Freferral&aq=-1&ei=UTF-8&ifr=tl_sc
+          MAX_POST_AGE_DAYS: "1"
+          VERIFY_REFERRAL_LINKS: "true"
+          ONLY_TRIAL_MENTIONS: "false"
+          SEED_ON_EMPTY_DB: "false"
+          LOG_FILE: ""
+        run: python check_once.py
+
+      - name: Save SQLite deduplication cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: referrals-db-${{ github.run_id }}
