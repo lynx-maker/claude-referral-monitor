@@ -73,6 +73,11 @@ class MonitorService:
         self._paused = paused_raw == "1"
         self._last_check_at = await self.db.get_state("last_check_at")
 
+    @property
+    def is_paused(self) -> bool:
+        """Return whether monitoring is currently paused."""
+        return self._paused
+
     async def _get_valid_since_id(self) -> str | None:
         """Return persisted since_id if it is newer than 6 days (X recent search window is 7 days)."""
         since_id = await self.db.get_state("last_since_id")

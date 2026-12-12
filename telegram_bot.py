@@ -20,7 +20,7 @@ from telegram.error import NetworkError, RetryAfter, TelegramError, TimedOut
 from telegram.ext import Application, ApplicationBuilder, CommandHandler, ContextTypes
 
 from config import Settings
-from database import ReferralRecord
+from database import ReferralDatabase, ReferralRecord
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +161,23 @@ class ClaudeTelegramBot:
             except TelegramError:
                 pass
         return False
+
+    async def process_pending_updates(self, db: ReferralDatabase) -> int:
+        """Drain and process queued Telegram commands once (for scheduled single-shot runs)."""
+        last_id_raw = await db.get_state("last_telegram_update_id")
+        offset = int(last_id_raw) + 1 if last_id_raw is not None else None
+
+        updates = await self.application.bot.get_updates(offset=offset, timeout=0, limit=20)
+        if not updates:
+            return 0
+
+        highest_id = max(u.update_id for u in updates)
+        await db.set_state("last_telegram_update_id", str(highest_id))
+        await self.application.bot.get_updates(offset=highest_id + 1, timeout=0, limit=1)
+
+        for update in updates:
+            await self.application.process_update(update)
+        return len(updates)
 
     async def _cmd_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if not await self._ensure_authorized(update):

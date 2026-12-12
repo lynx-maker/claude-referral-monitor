@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 async def run_single_check(settings: Settings | None = None) -> CheckSummary:
-    """Run one check cycle against the configured source, send alerts, and close cleanly."""
+    """Process pending Telegram commands, run one check cycle, send alerts, and close cleanly."""
     active_settings = settings or load_settings()
     configure_logging(active_settings)
 
@@ -21,6 +21,25 @@ async def run_single_check(settings: Settings | None = None) -> CheckSummary:
     await service.initialize()
     try:
         async with service.bot.application:
+            try:
+                processed = await service.bot.process_pending_updates(service.db)
+                if processed:
+                    logger.info("Processed %d pending Telegram update(s).", processed)
+            except Exception as exc:
+                logger.warning("Failed to process pending Telegram updates: %s", exc)
+
+            if service.is_paused:
+                logger.info("Monitoring is paused; skipping scheduled poll.")
+                return CheckSummary(
+                    posts_scanned=0,
+                    referrals_found=0,
+                    new_sent=0,
+                    duplicates_skipped=0,
+                    expired_skipped=0,
+                    source=active_settings.resolved_mode,
+                    newest_post_id=None,
+                )
+
             return await service.run_check_once(trigger="scheduled")
     finally:
         await service.x_monitor.close()
