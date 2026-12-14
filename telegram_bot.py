@@ -100,7 +100,7 @@ def _format_mode_label(mode: str) -> str:
     if mode == "yahoo_realtime":
         return "Yahoo! JAPAN Realtime Search (Live X)"
     if mode == "free":
-        return "Free Public Sources (Reddit + HN)"
+        return "Free Public Sources (Bluesky + Yahoo X + Reddit + HN)"
     return "Compliant RSS/Atom Feed"
 
 

@@ -70,12 +70,12 @@ def _parse_feed_urls(raw: str | None) -> tuple[str, ...]:
     return tuple(urls)
 
 
-_VALID_FREE_SOURCES = frozenset({"pullpush", "arctic_shift", "hn", "yahoo_realtime"})
+_VALID_FREE_SOURCES = frozenset({"pullpush", "arctic_shift", "hn", "yahoo_realtime", "bluesky"})
 
 
 def _parse_free_sources(raw: str | None) -> tuple[str, ...]:
     if raw is None or not raw.strip():
-        return ("pullpush", "arctic_shift", "hn")
+        return ("bluesky", "pullpush", "arctic_shift", "hn")
     sources: list[str] = []
     for item in raw.split(","):
         cleaned = item.strip().lower()
@@ -102,7 +102,7 @@ class Settings:
     x_search_query: str = 'url:"claude.ai/referral" -is:retweet'
     x_max_results: int = 10
     x_rss_feed_urls: tuple[str, ...] = ()
-    free_sources: tuple[str, ...] = ("pullpush", "arctic_shift", "hn")
+    free_sources: tuple[str, ...] = ("bluesky", "pullpush", "arctic_shift", "hn")
     yahoo_realtime_url: str = "https://search.yahoo.co.jp/realtime/search?p=url%3Aclaude.ai%2Freferral&aq=-1&ei=UTF-8&ifr=tl_sc"
     max_post_age_days: int = 0
     poll_interval_seconds: int = 60

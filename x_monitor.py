@@ -864,6 +864,8 @@ class XMonitor:
                 tasks.append(self._fetch_hn())
             elif source_name == "yahoo_realtime":
                 tasks.append(self._fetch_via_yahoo_realtime())
+            elif source_name == "bluesky":
+                tasks.append(self._fetch_bluesky())
 
         if not tasks:
             return []
@@ -1093,6 +1095,83 @@ class XMonitor:
                     published_at=published_at,
                     candidate_urls=urls,
                     source="hacker_news",
+                )
+            )
+        return posts
+
+    async def _fetch_bluesky(self) -> list[RawPost]:
+        """Fetch latest global posts matching claude.ai/referral from Bluesky public search."""
+        try:
+            resp = await self._client.get(
+                "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts",
+                params={"q": "claude.ai/referral", "sort": "latest", "limit": 20},
+            )
+        except httpx.RequestError as exc:
+            raise TemporaryNetworkError(f"Bluesky network error: {exc}") from exc
+
+        if resp.status_code == 429:
+            retry_after = _parse_optional_int(resp.headers.get("retry-after"))
+            raise RateLimitError("Bluesky rate limit exceeded (HTTP 429).", retry_after=retry_after)
+        if resp.status_code >= 500:
+            raise TemporaryNetworkError(f"Bluesky HTTP {resp.status_code}")
+        if resp.status_code >= 400:
+            raise MonitorError(f"Bluesky HTTP {resp.status_code}")
+
+        try:
+            items = (resp.json().get("posts")) or []
+        except ValueError as exc:
+            raise TemporaryNetworkError("Bluesky returned invalid JSON.") from exc
+
+        posts: list[RawPost] = []
+        for post in items:
+            if not isinstance(post, dict):
+                continue
+            handle = str((post.get("author") or {}).get("handle") or "unknown").strip().lstrip("@") or "unknown"
+            uri = str(post.get("uri") or "")
+            rkey = uri.rsplit("/", 1)[-1] if "/app.bsky.feed.post/" in uri else ""
+            post_url = (
+                f"https://bsky.app/profile/{handle}/post/{rkey}"
+                if rkey
+                else f"https://bsky.app/profile/{handle}"
+            )
+            record = post.get("record") or {}
+            published_at = normalize_timestamp_iso(record.get("createdAt") or post.get("indexedAt"))
+            text = str(record.get("text") or "")
+
+            urls: list[str] = []
+            seen_urls: set[str] = set()
+            for facet in record.get("facets") or []:
+                if not isinstance(facet, dict):
+                    continue
+                for feat in facet.get("features") or []:
+                    if not isinstance(feat, dict):
+                        continue
+                    f_uri = feat.get("uri")
+                    if isinstance(f_uri, str) and f_uri.startswith(("http://", "https://")) and f_uri not in seen_urls:
+                        seen_urls.add(f_uri)
+                        urls.append(f_uri)
+
+            for container in (record, post):
+                ext = (container.get("embed") or {}).get("external") or {}
+                ext_uri = ext.get("uri") if isinstance(ext, dict) else None
+                if isinstance(ext_uri, str) and ext_uri.startswith(("http://", "https://")) and ext_uri not in seen_urls:
+                    seen_urls.add(ext_uri)
+                    urls.append(ext_uri)
+
+            for text_url in extract_urls_from_text(text):
+                if text_url not in seen_urls:
+                    seen_urls.add(text_url)
+                    urls.append(text_url)
+
+            posts.append(
+                RawPost(
+                    post_id=rkey or None,
+                    post_url=post_url,
+                    author_username=handle,
+                    text=text,
+                    published_at=published_at,
+                    candidate_urls=urls,
+                    source="bluesky",
                 )
             )
         return posts
